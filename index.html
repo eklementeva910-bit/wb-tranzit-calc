@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Транзит Wildberries или доставка напрямую до склада — калькулятор</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Сравните за минуту: везти поставку на склад Wildberries напрямую или через транзитный склад WB. Итог в рублях, на единицу товара и по срокам.">
+<style>
+  :root{--accent:#e30613;--ink:#1d1d1f;--muted:#6b6b70;--line:#e3e3e8;--bg:#f6f6f8;--ok:#0a7d3b}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:#fff}
+  .wbtr{max-width:960px;margin:0 auto;padding:16px}
+  .wbtr h1{font-size:26px;line-height:1.2;margin:8px 0 6px}
+  .wbtr .lead{color:var(--muted);margin:0 0 16px}
+  .demo{background:#fff4e5;border:1px solid #f5c26b;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}.wbtr h1{font-size:22px}}
+  .card{background:var(--bg);border-radius:14px;padding:16px}
+  label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+  label small{color:#9a9aa0}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  .seg{display:flex;gap:6px}
+  .seg button{flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;cursor:pointer}
+  .seg button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .verdict{font-size:20px;font-weight:700;margin:0 0 4px}
+  .verdict .save{color:var(--ok)}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+  .opt{background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px}
+  .opt.best{border-color:var(--ok)}
+  .opt h3{font-size:15px;margin:0 0 6px}
+  .opt .sum{font-size:24px;font-weight:700}
+  .opt .sub{font-size:13px;color:var(--muted)}
+  .opt ul{padding-left:16px;margin:8px 0 0;font-size:13px;color:var(--muted)}
+  .warn{color:#a15c00;font-size:14px;margin:6px 0}
+  .btn{display:block;width:100%;text-align:center;padding:13px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:600 16px/1.2 inherit;cursor:pointer;text-decoration:none;margin-top:8px}
+  .btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+  .gate{margin-top:12px;display:none}
+  .gate.open{display:block}
+  .chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin:8px 0}
+  .chk input{width:auto;margin-top:3px}
+  .thanks{display:none;color:var(--ok);font-weight:600;margin-top:8px}
+  section.text{margin-top:28px}
+  section.text h2{font-size:20px;margin:22px 0 8px}
+  table.src{border-collapse:collapse;width:100%;font-size:14px}
+  table.src td,table.src th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+  details{border-bottom:1px solid var(--line);padding:10px 0}
+  summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wbtr" id="wbtr">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:6px"><a href="https://www.doklienta.ru/" style="color:#e30613;font-weight:700;text-decoration:none">Доклиента</a><a href="https://www.doklienta.ru/calc/" style="color:#6b6b70">Калькулятор доставки на сайте →</a></div>
+  <h1>Что дешевле: транзит WB или доставка напрямую до склада</h1>
+  <p class="lead">Введите поставку и цифры из кабинета Wildberries. Покажем оба варианта в рублях, на единицу товара и по сроку. Без регистрации.</p>
+  <div class="demo" id="demoNote">⚠️ Прототип. Цены и сроки Доклиента ниже — заглушки для проверки, не реальные тарифы. Перед запуском их нужно заменить в конфиге.</div>
+
+  <div class="grid">
+    <div class="card" id="form">
+      <div class="row2">
+        <div><label for="from">Откуда</label><select id="from"></select></div>
+        <div><label for="to">Склад WB назначения</label><select id="to"></select></div>
+      </div>
+      <label>Формат поставки</label>
+      <div class="seg" id="fmt"><button type="button" data-v="box" class="on">Короба</button><button type="button" data-v="pal">Монопаллеты</button></div>
+      <div class="row2">
+        <div id="wLiters"><label for="liters">Объём, литров</label><input id="liters" type="number" inputmode="decimal" min="0" value="1500"></div>
+        <div id="wPallets" hidden><label for="pallets">Паллет, шт</label><input id="pallets" type="number" inputmode="numeric" min="0" value="4"></div>
+        <div><label for="units">Единиц товара</label><input id="units" type="number" inputmode="numeric" min="0" value="500"></div>
+      </div>
+      <label for="coef">Коэффициент приёмки склада назначения <small>(из кабинета WB)</small></label>
+      <input id="coef" type="number" inputmode="decimal" min="0" step="0.1" value="1">
+      <label for="trRate"><span id="trLabel">Ставка транзита WB, ₽ за литр</span> <small>(из кабинета WB)</small></label>
+      <input id="trRate" type="number" inputmode="decimal" min="0" step="0.1" value="1.4">
+      <label for="local">Довезти до транзитного склада в вашем городе, ₽</label>
+      <input id="local" type="number" inputmode="numeric" min="0" value="">
+      <div id="wPalCost" hidden><label for="palCost">Цена одной паллеты, ₽ <small>(при транзите паллеты не возвращают)</small></label>
+      <input id="palCost" type="number" inputmode="numeric" min="0" value="0"></div>
+      <details style="border:0;padding:6px 0 0"><summary style="font-weight:400;color:var(--muted);font-size:14px">Базовые ставки приёмки WB</summary>
+        <div class="row2">
+          <div><label for="accBox">₽ за литр</label><input id="accBox" type="number" step="0.1" min="0"></div>
+          <div><label for="accPal">₽ за паллету</label><input id="accPal" type="number" min="0"></div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card" id="result" aria-live="polite">
+      <p class="verdict" id="verdict"></p>
+      <div class="sub" id="verdictSub"></div>
+      <div class="opts">
+        <div class="opt" id="optA"><h3>Напрямую с Доклиента</h3><div class="sum" id="aSum"></div><div class="sub" id="aSub"></div><ul id="aList"></ul></div>
+        <div class="opt" id="optB"><h3>Транзит WB</h3><div class="sum" id="bSum"></div><div class="sub" id="bSub"></div><ul id="bList"></ul></div>
+      </div>
+      <div class="warn" id="warn"></div>
+      <a class="btn" id="cta" href="#">Отправить поставку напрямую</a>
+      <button class="btn ghost" type="button" id="gateBtn">Зафиксировать цену и получить расчёт</button>
+      <form class="gate" id="gate" novalidate>
+        <label for="contact">Email или Telegram</label>
+        <input id="contact" type="text" autocomplete="email" placeholder="name@mail.ru или @username" required>
+        <label class="chk"><input type="checkbox" id="pd" required> <span>Согласен на обработку персональных данных по <a id="policyLink" href="https://www.doklienta.ru/policy/" target="_blank">политике конфиденциальности</a></span></label>
+        <label class="chk"><input type="checkbox" id="news"> <span>Хочу получать сообщения об изменении тарифов на этот склад (необязательно)</span></label>
+        <button class="btn" type="submit">Получить расчёт</button>
+        <div class="thanks" id="thanks">Спасибо! Менеджер пришлёт расчёт с фиксированной ценой.</div>
+      </form>
+    </div>
+  </div>
+
+  <section class="text">
+    <h2>Как считаем</h2>
+    <p><b>Напрямую:</b> доставка Доклиента от вашего города до склада назначения плюс приёмка WB на этом складе.</p>
+    <p><b>Транзитом:</b> доставка до транзитного склада WB в вашем городе, плюс тариф транзита WB, плюс та же приёмка на складе назначения (её платят по складу назначения), плюс стоимость паллет, которые не возвращают.</p>
+    <p>Приёмка WB одинакова в обоих вариантах, поэтому разница в цене складывается из доставки и транзита. Зато срок отличается заметно: транзитная поставка ещё проходит перевозку между складами WB и приёмку.</p>
+    <table class="src">
+      <tr><th>Что</th><th>Откуда цифра</th></tr>
+      <tr><td>Приёмка: 1,7 ₽/л для коробов, 500 ₽ за монопаллету, умножается на коэффициент склада</td><td>Снижение ставок с 16.09.2024, <a href="https://new-retail.ru/novosti/retail/wildberries_snizila_stoimost_priemki_tovara_dlya_prodavtsov/" target="_blank" rel="noopener">New Retail</a>. Это ориентир: ставки меняются, проверьте в кабинете WB</td></tr>
+      <tr><td>Транзит: литры × ставка (пример 1,4 ₽/л), приёмка по складу назначения, паллеты не возвращают</td><td><a href="https://selsup.ru/blog/tranzit-wildberries/" target="_blank" rel="noopener">SelSup</a>. Ставка зависит от направления и объёма, поэтому вводите её из кабинета</td></tr>
+      <tr><td>Срок приёмки при транзите — до 10 рабочих дней</td><td>SelSup. Это ориентир, в сезон срок дольше</td></tr>
+      <tr><td>Доставка и сроки Доклиента</td><td>Тарифы Доклиента по направлению. Расчёт предварительный, без страховки (0,5% от стоимости груза)</td></tr>
+    </table>
+    <p class="sub">Не учитываем индекс локализации, логистику до покупателя и хранение. Они зависят от продаж в регионе, а не от способа поставки.</p>
+
+    <h2>Частые вопросы</h2>
+    <details><summary>Когда транзит WB выгоднее?</summary><p>На дальних направлениях и больших объёмах, когда в регионе уже есть подтверждённый спрос. На коротком плече и небольшой партии доставка транспортной компанией обычно дешевле и быстрее.</p></details>
+    <details><summary>Где взять коэффициент приёмки и ставку транзита?</summary><p>В кабинете продавца WB, в разделе планирования поставки при выборе склада. Коэффициент может меняться в течение дня, поэтому сверяйте его перед бронированием слота.</p></details>
+    <details><summary>Почему приёмка одинакова в обоих вариантах?</summary><p>При транзите приёмку оплачивают по тарифам склада назначения, а не транзитного склада.</p></details>
+    <details><summary>Вы поможете со слотом и упаковкой?</summary><p>Да. Доклиента бронирует слот, упаковывает и маркирует груз под требования WB и сдаёт его на склад.</p></details>
+  </section>
+</div>
+
+<script>
+/* ===== КОНФИГ: заменить заглушки реальными тарифами Доклиента ===== */
+var WBTR_CONFIG = {
+  demo: true,                // false — когда цены ниже реальные; скроет плашку «прототип»
+  ymId: null,                // номер счётчика Яндекс Метрики, например 12345678
+  ctaUrl: "https://www.doklienta.ru/services/dostavka-do-sklada-marketpleysa/dostavka-dlya-sklada-wildberries/",
+  leadEndpoint: null,        // URL обработчика формы (Битрикс), null — форма только показывает «спасибо»
+  policyUrl: "https://www.doklienta.ru/policy/",
+  contactsUrl: "https://www.doklienta.ru/contacts/", // пока нет обработчика формы — кнопка «Зафиксировать цену» ведёт сюда
+  wbAcceptPerLiter: 1.7,     // ориентир, New Retail 16.09.2024
+  wbAcceptPerPallet: 500,    // ориентир, New Retail 16.09.2024
+  wbTransitPerLiter: 1.4,    // ориентир, SelSup
+  transitExtraDays: 10,      // ориентир: приёмка при транзите до 10 раб. дней (SelSup)
+  // Откуда везём. local — довезти до транзитного склада WB в этом городе (₽), ЗАГЛУШКА
+  origins: {
+    "Москва":      { local: 3000, localDays: 1 },
+    "Новосибирск": { local: 3000, localDays: 1 },
+    "Казань":      { local: 3000, localDays: 1 },
+    "Челябинск":   { local: 3000, localDays: 1 }
+  },
+  warehouses: ["Коледино","Электросталь","Тула","Казань","Краснодар","Екатеринбург","Новосибирск"],
+  // Тарифы Доклиента: [origin][warehouse] = { m3: ₽ за м³, min: мин. ₽, pallet: ₽ за паллету, days: срок }. ВСЕ ЦИФРЫ — ЗАГЛУШКИ
+  rates: {
+    "Москва": {
+      "Коледино":{m3:2500,min:3000,pallet:3500,days:1}, "Электросталь":{m3:2500,min:3000,pallet:3500,days:1},
+      "Тула":{m3:3000,min:3500,pallet:4500,days:2}, "Казань":{m3:4500,min:4000,pallet:7000,days:2},
+      "Краснодар":{m3:5500,min:4500,pallet:9000,days:3}, "Екатеринбург":{m3:6000,min:5000,pallet:10000,days:3},
+      "Новосибирск":{m3:8000,min:6000,pallet:14000,days:3}
+    },
+    "Новосибирск": {
+      "Коледино":{m3:8000,min:6000,pallet:14000,days:3}, "Электросталь":{m3:8000,min:6000,pallet:14000,days:3},
+      "Новосибирск":{m3:2500,min:3000,pallet:3500,days:1}, "Екатеринбург":{m3:5500,min:5000,pallet:9000,days:2}
+    }
+  }
+};
+</script>
+<script>
+(function(){
+  var C = WBTR_CONFIG, $ = function(id){return document.getElementById(id)};
+  var state = { fmt: "box", started: false, resulted: false };
+  function goal(name){ try{ if(C.ymId && window.ym) ym(C.ymId,"reachGoal",name); }catch(e){} if(window.console) console.log("[wbtr] goal", name); }
+  function num(id){ var v = parseFloat(String($(id).value).replace(",", ".")); return isFinite(v) && v > 0 ? v : 0; }
+  function rub(x){ return Math.round(x).toLocaleString("ru-RU") + " ₽"; }
+  function rub2(x){ return (Math.round(x*100)/100).toLocaleString("ru-RU") + " ₽"; }
+
+  // Чистый расчёт: значения → результат
+  function compute(p){
+    var r = (C.rates[p.from]||{})[p.to] || null;
+    var o = C.origins[p.from] || {local:0, localDays:1};
+    var vol = p.fmt === "box" ? p.liters : p.pallets;
+    var accept = p.fmt === "box" ? p.liters * p.accBox * p.coef : p.pallets * p.accPal * p.coef;
+    var A = null;
+    if (r) {
+      var del = p.fmt === "box" ? Math.max(r.min, p.liters/1000 * r.m3) : p.pallets * r.pallet;
+      A = { delivery: del, accept: accept, total: del + accept, days: r.days };
+    }
+    var transit = vol * p.trRate;
+    var lostPal = p.fmt === "pal" ? p.pallets * p.palCost : 0;
+    var local = p.local != null ? p.local : o.local;
+    var B = { local: local, transit: transit, accept: accept, lostPal: lostPal,
+              total: local + transit + accept + lostPal, days: o.localDays + C.transitExtraDays };
+    return { A: A, B: B, units: p.units, empty: vol <= 0, noTransitRate: p.trRate <= 0, sameCity: p.from === p.to };
+  }
+
+  function read(){
+    return { from:$("from").value, to:$("to").value, fmt:state.fmt,
+      liters:num("liters"), pallets:Math.floor(num("pallets")), units:num("units"),
+      coef: $("coef").value === "" ? 1 : num("coef"), trRate:num("trRate"),
+      local: $("local").value === "" ? null : num("local"), palCost:num("palCost"),
+      accBox:num("accBox"), accPal:num("accPal") };
+  }
+
+  function li(arr){ return arr.map(function(t){return "<li>"+t+"</li>"}).join(""); }
+
+  function render(){
+    var p = read(), res = compute(p), A = res.A, B = res.B, w = [];
+    $("optA").classList.remove("best"); $("optB").classList.remove("best");
+    var perU = function(x){ return res.units > 0 ? " · " + rub2(x/res.units) + " за ед." : ""; };
+    if (res.empty) w.push(state.fmt === "box" ? "Введите объём в литрах." : "Введите количество паллет.");
+    if (res.noTransitRate) w.push("Введите ставку транзита из кабинета WB, иначе транзит покажется бесплатным.");
+    if (res.sameCity) w.push("Склад в вашем городе: транзит здесь не нужен.");
+    if (A) {
+      $("aSum").textContent = rub(A.total); $("aSub").textContent = "≈ " + A.days + " дн. до склада" + perU(A.total);
+      $("aList").innerHTML = li(["Доставка Доклиента: " + rub(A.delivery), "Приёмка WB: " + rub(A.accept)]);
+    } else {
+      $("aSum").textContent = "по запросу"; $("aSub").textContent = "Посчитаем направление вручную";
+      $("aList").innerHTML = "";
+    }
+    $("bSum").textContent = rub(B.total); $("bSub").textContent = "≈ " + B.days + " дн. и больше" + perU(B.total);
+    var bl = ["До транзитного склада: " + rub(B.local), "Транзит WB: " + rub(B.transit), "Приёмка WB: " + rub(B.accept)];
+    if (B.lostPal) bl.push("Паллеты (не вернут): " + rub(B.lostPal));
+    $("bList").innerHTML = li(bl);
+
+    if (A && !res.empty && !res.noTransitRate && !res.sameCity) {
+      var d = B.total - A.total, pct = B.total > 0 ? Math.round(Math.abs(d)/Math.max(A.total,B.total)*100) : 0;
+      var faster = B.days - A.days;
+      if (Math.abs(d) < 1) { $("verdict").innerHTML = "По цене одинаково"; }
+      else if (d > 0) { $("optA").classList.add("best"); $("verdict").innerHTML = "Напрямую дешевле на <span class='save'>" + rub(d) + "</span> (" + pct + "%)"; }
+      else { $("optB").classList.add("best"); $("verdict").innerHTML = "Транзит дешевле на <span class='save'>" + rub(-d) + "</span> (" + pct + "%)"; }
+      $("verdictSub").textContent = faster > 0 ? "Напрямую товар будет на складе примерно на " + faster + " дн. раньше." : "";
+    } else { $("verdict").textContent = !A ? "Сравним вручную" : res.sameCity ? "Транзит не нужен" : "Заполните поставку"; $("verdictSub").textContent = ""; }
+    $("warn").innerHTML = w.join("<br>");
+    var transitWins = A && B.total < A.total && !res.noTransitRate && !res.sameCity;
+    $("cta").textContent = transitWins ? "Довезём до транзитного склада WB за вас" : "Отправить поставку на склад " + p.to + " напрямую";
+    var q = "?from=" + encodeURIComponent(p.from) + "&to=" + encodeURIComponent(p.to) + "&fmt=" + p.fmt + "&qty=" + (p.fmt==="box"?p.liters:p.pallets) + (transitWins?"&mode=transit":"");
+    $("cta").href = C.ctaUrl + q;
+    if (!res.empty && !state.resulted) { state.resulted = true; goal("wbtr_result"); }
+    return res;
+  }
+
+  function fill(sel, items, val){ sel.innerHTML = items.map(function(x){return "<option"+(x===val?" selected":"")+">"+x+"</option>"}).join(""); }
+  fill($("from"), Object.keys(C.origins), "Москва");
+  fill($("to"), C.warehouses, "Казань");
+  $("accBox").value = C.wbAcceptPerLiter; $("accPal").value = C.wbAcceptPerPallet;
+  $("local").placeholder = String((C.origins["Москва"]||{}).local || 0);
+  $("policyLink").href = C.policyUrl;
+  if (!C.demo) $("demoNote").hidden = true;
+
+  $("fmt").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if(!b) return;
+    state.fmt = b.dataset.v;
+    [].forEach.call($("fmt").children, function(x){ x.classList.toggle("on", x===b); });
+    var box = state.fmt === "box";
+    $("wLiters").hidden = !box; $("wPallets").hidden = box; $("wPalCost").hidden = box;
+    $("trLabel").textContent = box ? "Ставка транзита WB, ₽ за литр" : "Ставка транзита WB, ₽ за паллету";
+    $("trRate").value = box ? C.wbTransitPerLiter : "";
+    render();
+  });
+  $("from").addEventListener("change", function(){ $("local").placeholder = String((C.origins[$("from").value]||{}).local||0); });
+  $("form").addEventListener("input", function(){ if(!state.started){ state.started = true; goal("wbtr_start"); } render(); });
+  $("form").addEventListener("change", render);
+  $("cta").addEventListener("click", function(){ goal("wbtr_cta"); });
+  $("gateBtn").addEventListener("click", function(){ if(!C.leadEndpoint){ goal("wbtr_cta"); location.href = C.contactsUrl; return; } $("gate").classList.add("open"); $("contact").focus(); });
+  $("gate").addEventListener("submit", function(e){
+    e.preventDefault();
+    var c = $("contact").value.trim();
+    if (!c || !$("pd").checked) { $("contact").reportValidity(); if(!$("pd").checked) $("pd").reportValidity(); return; }
+    var p = read(), payload = { contact:c, newsConsent:$("news").checked, calc:p, result:compute(p), page:location.href };
+    if (C.leadEndpoint) fetch(C.leadEndpoint, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)}).catch(function(){});
+    $("thanks").style.display = "block"; goal("wbtr_lead");
+  });
+
+  goal("wbtr_open");
+  render();
+  window.WBTR = { compute: compute, config: C }; // для проверки
+})();
+</script>
+</body>
+</html>
